@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Code Generator & Viewer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+body { font-family:'Segoe UI', sans-serif; background:linear-gradient(135deg,#a1c4fd,#c2e9fb); margin:0; color:#333; }
+.top-bar { position:fixed; top:0; left:0; width:100%; background:#2c3e50; color:#fff; padding:15px 0; text-align:center; z-index:100; }
+.top-bar h1{margin:0; font-size:1.8em;}
+.container, .intro-page { display:none; justify-content:center; align-items:center; min-height:100vh; box-sizing:border-box; padding-top:80px;}
+.content-box { background:rgba(255,255,255,0.95); padding:40px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.15); text-align:center; width:80%; max-width:500px;}
+h2{color:#2c3e50;margin-bottom:20px;}
+input, button{display:block;margin:10px auto;padding:12px;width:calc(100% - 24px);border-radius:6px;border:1px solid #ccc;font-size:1em;}
+input:focus{border-color:#5dade2;outline:none;}
+button{background:#3498db;color:white;border:none;transition:0.3s;}
+button:hover{background:#2980b9;}
+#qrcode{margin-top:20px;padding:15px;background:white;border-radius:8px;box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+.btn-group{display:flex;justify-content:center;gap:15px;flex-wrap:wrap;margin-top:20px;}
+.btn-group button{width:120px;}
+pre{margin-top:20px;white-space: pre-wrap;background:#f0f0f0;padding:10px;border-radius:6px;}
+@media(max-width:600px){.content-box{padding:30px;width:95%}.top-bar h1{font-size:1.5em}}
+</style>
+</head>
+<body>
+
+<div class="top-bar"><h1>QR Code Generator</h1></div>
+
+<!-- Intro -->
+<div class="intro-page container" id="introPage" style="display:flex;">
+  <div class="content-box">
+    <h2>Welcome!</h2>
+    <p>This tool generates a QR code containing a person's details.</p>
+    <button onclick="showGenerator()">Start</button>
+  </div>
+</div>
+
+<!-- QR Generator / Viewer -->
+<div class="container" id="qrPage">
+  <div class="content-box">
+    <h2>Enter Person Details</h2>
+    <input type="text" id="input1" placeholder="Name">
+    <input type="text" id="input2" placeholder="Guardian Name">
+    <input type="text" id="input3" placeholder="Contact No.">
+    <input type="text" id="input4" placeholder="Address">
+    <button onclick="generateQRCode()">Generate QR Code</button>
+
+    <div id="qrcode"></div>
+
+    <!-- Scanned data -->
+    <pre id="output">No data scanned</pre>
+
+    <div class="btn-group">
+      <button onclick="printQRCode()">Print</button>
+      <button onclick="copyQRCode()">Copy QR URL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showGenerator(){
+  document.getElementById("introPage").style.display="none";
+  document.getElementById("qrPage").style.display="flex";
+}
+
+// Generate QR code
+function generateQRCode(){
+  const name = document.getElementById("input1").value.trim();
+  const guardian = document.getElementById("input2").value.trim();
+  const contact = document.getElementById("input3").value.trim();
+  const address = document.getElementById("input4").value.trim();
+
+  if(!name || !guardian || !contact || !address){
+    alert("Please fill all fields!");
+    return;
+  }
+
+  const dataStr = `Name: ${name}\nGuardian: ${guardian}\nContact: ${contact}\nAddress: ${address}`;
+  const encodedData = btoa(dataStr); // Base64 encode
+
+  // Replace YOUR_USERNAME with your GitHub username
+  const qrURL = `https://madhu187.github.io/qr-viewer/?data=${encodedData}`;
+
+  document.getElementById("qrcode").innerHTML = "";
+  new QRCode(document.getElementById("qrcode"), { text: qrURL, width:256, height:256 });
+
+  // Show preview in output
+  document.getElementById('output').textContent = dataStr;
+}
+
+// Print QR
+function printQRCode(){
+  const qrDiv = document.getElementById("qrcode");
+  if(!qrDiv.innerHTML) { alert("Generate QR first"); return; }
+  const newWin = window.open("");
+  newWin.document.write(qrDiv.innerHTML);
+  newWin.print();
+  newWin.close();
+}
+
+// Copy QR URL
+function copyQRCode(){
+  const qrImg = document.querySelector("#qrcode img");
+  if(qrImg){
+    navigator.clipboard.writeText(qrImg.src).then(()=>alert("QR URL copied!"));
+  } else alert("Generate QR first");
+}
+
+// QR Viewer: decode Base64 from query string
+const params = new URLSearchParams(window.location.search);
+const dataParam = params.get('data');
+if(dataParam){
+  try {
+    const decoded = atob(dataParam);
+    document.getElementById('output').textContent = decoded;
+    document.getElementById('qrPage').style.display = 'flex';
+    document.getElementById('introPage').style.display = 'none';
+  } catch(e){
+    document.getElementById('output').textContent = "Invalid QR data";
+  }
+} else {
+  document.getElementById("introPage").style.display = 'flex';
+}
+</script>
+</body>
+</html>
